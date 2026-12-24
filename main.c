@@ -6,6 +6,14 @@
 #define MARGIN 24
 int columns, rows;
 
+typedef struct gameData
+{
+    int columns;
+    int rows;
+    int copies;
+    int startOfPattern[5];
+    int patternLength;
+}gameData;
 
 EM_JS(void, drawLetters, (const char *letters, int rows, int columns, int cellWidth, int cellHeight, int margin),
 {

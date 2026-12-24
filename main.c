@@ -1,5 +1,8 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 #include <emscripten.h>
+#include <emscripten/html5.h>
 
 #define CELL_WIDTH 14
 #define CELL_HEIGHT 20
@@ -26,10 +29,10 @@ EM_JS(void, drawLetters, (const char *letters, int rows, int columns, int cellWi
     context.fillStyle = "#ccc";
     for(let i = 0; i <rows; i++)
     {
-        for(let p =0; p < columns; c++)
+        for(let p = 0; p < columns; p++)
         {
-            const targetChar = String.fromCharCode(HEAPU8[letters + r * columns + c]);
-            context.fiullText(targetChar, margin + p, margin + i);
+            const targetChar = String.fromCharCode(HEAPU8[letters + i * columns + p]);
+            context.fillText(targetChar, margin + p * cellWidth, margin + i * cellHeight);
         }
     }
 });
@@ -45,7 +48,7 @@ void createText(char* letters, int targetNumber)
 int createPattern(char* pattern)
 {
     int numberOfValues = (rand() % 10) + 5;
-    int whichPattern = (rand() % 4);
+    int whichPattern = (rand() % 4 + 1);
     int randomStartingPoint = ((rand() % 94) + 33);
     if(whichPattern == 1)
     {
@@ -65,16 +68,16 @@ int createPattern(char* pattern)
     }
     else if(whichPattern == 3)
     {
-        pattern[1] = 108;
-        pattern[2] = 111;
-        pattern[3] = 114;
-        pattern[4] = 101;
-        pattern[5] = 109;
-        pattern[6] = 105;
-        pattern[7] = 112;
-        pattern[8] = 115;
-        pattern[9] = 117;
-        pattern[10] = 109;
+        pattern[0] = 108;
+        pattern[1] = 111;
+        pattern[2] = 114;
+        pattern[3] = 101;
+        pattern[4] = 109;
+        pattern[5] = 105;
+        pattern[6] = 112;
+        pattern[7] = 115;
+        pattern[8] = 117;
+        pattern[9] = 109;
         numberOfValues = 10;
     }
     else if(whichPattern == 4)
@@ -87,35 +90,40 @@ int createPattern(char* pattern)
         }
         for(int i = 0; i < numberOfValues; i++)
         {
-            pattern[i] = offsset + 38;
+            pattern[i] = offset + 38;
             offset = (offset * ratio) % 94;
         }
     }
     return(numberOfValues);
 }
 
-void insertPattern(char* letters, int targetNumber, char* pattern, int patternLength)
+void insertPattern(char* letters, int targetNumber, char* pattern, gameData* data)
 {
-    int copies = rand() % 5;
-    int startIndex = rand() % (targetNumber - patternLength + 1);
-    for(int i = 1; i < patternLength)
+    data->copies = (rand() % 5) + 1;
+    for(int i = 0; i < data->copies; i++)
     {
-        letters[start + i] = pattern[i];
+        int startIndex = rand() % (targetNumber - data->patternLength + 1);
+        data->startOfPattern[i] = startIndex;
+        for(int p = 0; p < data->patternLength; p++)
+        {
+            letters[startIndex + p] = pattern[p];
+        }
     }
 }
 
-bool onClick(int eventType, const EmscriptenMouseEvent *event, void*userData)
+bool onClick(int eventType, const EmscriptenMouseEvent *event, void* userData)
 {
-   int x = event->targetX - MARGIN;
-   int y = event->targetY - MARGIN;
+    gameData *data = (gameData *)userData;
+    int x = event->targetX - MARGIN;
+    int y = event->targetY - MARGIN;
     if(x < 0 || y < 0)
     {
         return true;
     }
-    int index = (y / CELL_HEIGHT) * column;
-    for(int c = 0; c< copies; c++)
+    int index = (y / CELL_HEIGHT) * data->columns + x / CELL_WIDTH;
+    for(int i = 0; i < data->copies; i++)
     {
-        if(index >= startx[c] && index < starts[c] + patternLength)
+        if(index >= data->startOfPattern[i] && index < data->startOfPattern[i] + data->patternLength)
         {
             puts("correct");
             return true;
@@ -127,22 +135,27 @@ bool onClick(int eventType, const EmscriptenMouseEvent *event, void*userData)
 
 int main(void)
 {
-    srand((u_int)time(NULL));
+    srand((unsigned int)time(NULL));
     double height, width;
     emscripten_get_element_css_size("#canvas", &width, &height);
     columns = (width - 2 * MARGIN) / CELL_WIDTH;
     rows = (height - 2 * MARGIN) / CELL_HEIGHT;
     int targetNumber = rows * columns;
+    char* letters;
     letters = malloc(targetNumber);
     if(letters == NULL)
     {
         return 1;
     }
     createText(letters, targetNumber);
-    char* pattern[16];
+    char pattern[16];
     int patternLength = createPattern(pattern);
-    insertPattern(&letters, targetNumber, &pattern, patternLength);
-
-    emscripten_set_lick_callback("#canvas", NULL, false, onClick);
+    static gameData data;
+    data.columns = columns;
+    data.rows = rows;
+    data.patternLength = patternLength;
+    insertPattern(letters, targetNumber, pattern, &data);
+    emscripten_set_click_callback("#canvas", &data, false, onClick);
+    drawLetters(letters, data.rows, data.columns, CELL_WIDTH, CELL_HEIGHT, MARGIN);
     return 0;
 }

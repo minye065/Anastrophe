@@ -20,7 +20,7 @@ jobs:
           "$RUNNER_TEMP/emsdk/emsdk" activate latest
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           mkdir dist
-          emcc main.c -O2 --shell-file shell.html -o dist/index.html
+          emcc main.c -O2 --shell-file page.html -o dist/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

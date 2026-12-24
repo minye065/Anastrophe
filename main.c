@@ -1,7 +1,26 @@
 #include <stdio.h>
 
+void createText()
+{
+
+}
+
+void createPattern()
+{
+
+}
+
+void insertPattern()
+{
+
+}
+
+void onMouseHover()
+{
+
+}
+
 int main(void)
 {
-    puts("wasm loaded?");
     return 0;
 }

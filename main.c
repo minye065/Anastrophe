@@ -104,11 +104,6 @@ void insertPattern(char* letters, int targetNumber, char* pattern, int patternLe
     }
 }
 
-void onMouseHover()
-{
-
-}
-
 bool onClick(int eventType, const EmscriptenMouseEvent *event, void*userData)
 {
    int x = event->targetX - MARGIN;

@@ -22,7 +22,7 @@ typedef struct gameData
 
 EM_JS(void, showEndScreen, (int score),
 {
-    document.getElementById("title").textContent = won ? "good job i suppose" : "how did you even get here there isnt a loss condition";
+    document.getElementById("title").textContent = "good job i suppose";
     document.getElementById("button").textContent = "replay";
     document.getElementById("screen").classList.remove("hidden");
 });

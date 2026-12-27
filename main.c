@@ -44,7 +44,7 @@ EM_JS(void, popCounter, (int score, int startX, int startY),
     let speedY = -(300 + Math.random() * 150);
     const spin = 360 + Math.random() * 360;
     let angle = 0;
-    let last = perforance.now();
+    let last = performance.now();
     function fall(now)
     {
         const step = Math.max(0, Math.min((now - last) / 1000, 0.05));

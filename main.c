@@ -20,28 +20,30 @@ typedef struct gameData
     char* letters;
 }gameData;
 
-EM_JS(void, showEndScreen, (int won, int score)
+EM_JS(void, showEndScreen, (int score),
 {
     document.getElementById("title").textContent = won ? "good job i suppose" : "how did you even get here there isnt a loss condition";
     document.getElementById("button").textContent = "replay";
     document.getElementById("screen").classList.remove("hidden");
-})
+});
 
 EM_JS(void, hideScreen, (),
 {
     document.getElementById("screen").classList.add("hidden");
-})
+});
 
-EM_JS(void, popCounter, (int score, int startX, int startY)
+EM_JS(void, popCounter, (int score, int startX, int startY),
 {
     const casing = document.createElement("div");
     casing.className = "casing";
     casing.textContent = score;
+    document.body.appendChild(casing);
     let x = startX;
     let y = startY;
     let speedX = 120 + Math.random() * 120;
     let speedY = -(300 + Math.random() * 150);
     const spin = 360 + Math.random() * 360;
+    let angle = 0;
     let last = perforance.now();
     function fall(now)
     {
@@ -62,7 +64,7 @@ EM_JS(void, popCounter, (int score, int startX, int startY)
         }
     }
     fall(last);
-})
+});
 
 EM_JS(void, drawLetters, (const char *letters, int rows, int columns, int cellWidth, int cellHeight, int margin),
 {

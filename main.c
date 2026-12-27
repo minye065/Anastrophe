@@ -7,7 +7,6 @@
 #define CELL_WIDTH 14
 #define CELL_HEIGHT 20
 #define MARGIN 24
-int columns, rows;
 
 typedef struct gameData
 {
@@ -15,8 +14,55 @@ typedef struct gameData
     int rows;
     int copies;
     int startOfPattern[5];
+    bool found[5];
     int patternLength;
+    int score;
+    char* letters;
 }gameData;
+
+EM_JS(void, showEndScreen, (int won, int score)
+{
+    document.getElementById("title").textContent = won ? "good job i suppose" : "how did you even get here there isnt a loss condition";
+    document.getElementById("button").textContent = "replay";
+    document.getElementById("screen").classList.remove("hidden");
+})
+
+EM_JS(void, hideScreen, (),
+{
+    document.getElementById("screen").classList.add("hidden");
+})
+
+EM_JS(void, popCounter, (int score, int startX, int startY)
+{
+    const casing = document.createElement("div");
+    casing.className = "casing";
+    casing.textContent = score;
+    let x = startX;
+    let y = startY;
+    let speedX = 120 + Math.random() * 120;
+    let speedY = -(300 + Math.random() * 150);
+    const spin = 360 + Math.random() * 360;
+    let last = perforance.now();
+    function fall(now)
+    {
+        const step = Math.max(0, Math.min((now - last) / 1000, 0.05));
+        last = now;
+        speedY += 1400 * step;
+        x += speedX * step;
+        y += speedY * step;
+        angle += spin * step;
+        casing.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${angle}deg)`;
+        if(y < window.innerHeight + 40)
+        {
+            requestAnimationFrame(fall);
+        }
+        else
+        {
+            casing.remove();
+        }
+    }
+    fall(last);
+})
 
 EM_JS(void, drawLetters, (const char *letters, int rows, int columns, int cellWidth, int cellHeight, int margin),
 {
@@ -99,16 +145,47 @@ int createPattern(char* pattern)
 
 void insertPattern(char* letters, int targetNumber, char* pattern, gameData* data)
 {
-    data->copies = (rand() % 5) + 1;
-    for(int i = 0; i < data->copies; i++)
+    int wanted = (rand() % 5) + 1;
+    data->copies = 0;
+    for(int attempt = 0; attempt < 1000 && data->copies < wanted; attempt++)
     {
         int startIndex = rand() % (targetNumber - data->patternLength + 1);
-        data->startOfPattern[i] = startIndex;
+        bool overlaps = false;
+        for(int i = 0; i < data->copies; i++)
+        {
+            if(abs(startIndex - data->startOfPattern[i]) < data->patternLength)
+            {
+                overlaps = true;
+            }
+        }
+        if(overlaps) continue;
+        data->found[data->copies] = false;
+        data->startOfPattern[data->copies++] = startIndex;
         for(int p = 0; p < data->patternLength; p++)
         {
             letters[startIndex + p] = pattern[p];
         }
+    }   
+}
+
+void newRound(gameData *data)
+{
+    double height, width;
+    emscripten_get_element_css_size("#canvas", &width, &height);
+    data->columns = (width - 2 * MARGIN) / CELL_WIDTH;
+    data->rows = (height - 2 * MARGIN) / CELL_HEIGHT;
+    int targetNumber = data->rows * data->columns;
+    char* letters = realloc(data->letters, targetNumber);
+    if(letters == NULL)
+    {
+        return;
     }
+    data->letters = letters;
+    createText(letters, targetNumber);
+    char pattern[16];
+    data->patternLength = createPattern(pattern);
+    insertPattern(letters, targetNumber, pattern, data);
+    drawLetters(letters, data->rows, data->columns, CELL_WIDTH, CELL_HEIGHT, MARGIN);
 }
 
 bool onClick(int eventType, const EmscriptenMouseEvent *event, void* userData)
@@ -116,7 +193,7 @@ bool onClick(int eventType, const EmscriptenMouseEvent *event, void* userData)
     gameData *data = (gameData *)userData;
     int x = event->targetX - MARGIN;
     int y = event->targetY - MARGIN;
-    if(x < 0 || y < 0)
+    if(x < 0 || y < 0 || x >= data->columns * CELL_WIDTH || y >= data->rows * CELL_HEIGHT)
     {
         return true;
     }
@@ -125,37 +202,36 @@ bool onClick(int eventType, const EmscriptenMouseEvent *event, void* userData)
     {
         if(index >= data->startOfPattern[i] && index < data->startOfPattern[i] + data->patternLength)
         {
-            puts("correct");
+            if(!data->found[i])
+            {
+                data->found[i] = true;
+                data->score++;
+                popCounter(data->score, event->clientX, event->clientY);
+                if(data->score == data->copies)
+                {
+                    showEndScreen(data->score);
+                }
+            }
             return true;
         }
     }
-    puts("wrong");
     return true;
-}   
+}
+
+bool onPlay(int eventType, const EmscriptenMouseEvent *event, void* userData)
+{
+    gameData *data = (gameData *)userData;
+    data->score = 0;
+    hideScreen();
+    newRound(data);
+    return true;
+}
 
 int main(void)
 {
     srand((unsigned int)time(NULL));
-    double height, width;
-    emscripten_get_element_css_size("#canvas", &width, &height);
-    columns = (width - 2 * MARGIN) / CELL_WIDTH;
-    rows = (height - 2 * MARGIN) / CELL_HEIGHT;
-    int targetNumber = rows * columns;
-    char* letters;
-    letters = malloc(targetNumber);
-    if(letters == NULL)
-    {
-        return 1;
-    }
-    createText(letters, targetNumber);
-    char pattern[16];
-    int patternLength = createPattern(pattern);
     static gameData data;
-    data.columns = columns;
-    data.rows = rows;
-    data.patternLength = patternLength;
-    insertPattern(letters, targetNumber, pattern, &data);
     emscripten_set_click_callback("#canvas", &data, false, onClick);
-    drawLetters(letters, data.rows, data.columns, CELL_WIDTH, CELL_HEIGHT, MARGIN);
+    emscripten_set_click_callback("#button", &data, false, onPlay);
     return 0;
 }

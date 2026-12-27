@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>pattern</title>
+    <title>Anastrophe</title>
     <style>
         html, body
         {
@@ -18,10 +18,50 @@
             width: 100%;
             height: 100%;
         }
+        #screen
+        {
+            position:fixed;
+            inset:0;
+            display:flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.85);
+            color: #ccc;
+            font-family: monospace;
+        }
+        #screen.hidden
+        {
+            display:none;
+        }
+        #button
+        {
+            padding: 8px 24px;
+            background:none;
+            border:1px solid #ccc;
+            color:inherit;
+            font:inherit;
+            cursor: pointer;
+        }
+        #counter
+        {
+            position:fixed;
+            background:none;
+            top:0;
+            left:0;
+            color:#3f6;
+            font:bold 24px monospace;
+            z-index:1;
+        }
     </style>
 </head>
 <body>
     <canvas id="canvas"></canvas>
+    <div id=""screen">
+        <h1 id="title">Anastrophe</h1>
+        <p id = "result">find the pattern</p>
+        <button id = "button">play</button>
+    </div>
     <script>
         var Module =
         {
